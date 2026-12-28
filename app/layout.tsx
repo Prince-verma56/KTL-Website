@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Kanit, Kaushan_Script } from "next/font/google";
+import { SmoothScroll } from "@/components/animations/smooth-scroll";
 import { introScript } from "@/lib/intro";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 
 const kanit = Kanit({
@@ -35,8 +37,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${kanit.variable} ${figtree.variable} ${kaushan.variable} antialiased`}
     >
-      <body>
+      {/* Browser extensions often add attributes to body. */}
+      <body suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
+        <SmoothScroll />
         {children}
       </body>
     </html>

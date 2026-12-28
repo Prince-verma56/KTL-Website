@@ -2,6 +2,7 @@ const tones = {
   light: ["text-orange", "text-charcoal"],
   dark: ["text-orange", "text-white"],
   orange: ["text-charcoal", "text-white"],
+  branded: ["text-[#2a1709]", "text-[#2a1709]"],
 } as const;
 
 /** Type-set wordmark. Swap for the original logo artwork once supplied. */

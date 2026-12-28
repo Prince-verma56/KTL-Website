@@ -62,14 +62,21 @@ export function MenuExperience() {
     <SectionReveal
       id="menu"
       label="Menu and prices"
-      className="relative bg-orange py-16 text-white sm:py-20 lg:py-24"
+      className="relative py-14 lg:py-16"
     >
       {menu.map(({ id }) => (
         <span key={id} id={`menu-${id}`} aria-hidden className="absolute top-0" />
       ))}
       <div className="wrap">
         <div className="gap-x-12 lg:grid lg:grid-cols-[43.4%_1fr] lg:items-end">
-          <SectionHeading lines={["The KTL Menu", "Experience"]} />
+          <SectionHeading
+            lines={[
+              "The KTL Menu",
+              <span key="b" className="text-orange">
+                Experience
+              </span>,
+            ]}
+          />
           <p data-up className="mt-4 text-[1.1875rem] leading-snug font-bold lg:pb-2">
             <span className="lg:hidden">Tap a category to see dishes and prices.</span>
             <span className="max-lg:hidden">Pick a tab. Every dish and price is right here.</span>
@@ -99,17 +106,17 @@ function MenuSheet({
       const mm = gsap.matchMedia();
       mm.add(`${MOTION_OK} and (min-width: 64rem)`, () => {
         const sheet = root.current?.querySelector("[data-sheet]");
-        if (!sheet || sheet.getBoundingClientRect().top < window.innerHeight * 0.6)
+        if (!sheet || sheet.getBoundingClientRect().top < window.innerHeight * 0.76)
           return;
         gsap.set("[data-cover]", { display: "flex" });
         const tl = gsap
           .timeline({ paused: true })
-          .to("[data-cover=left]", { rotationY: -104, duration: 1.1, ease: EASE_IN_OUT })
-          .to("[data-cover=right]", { rotationY: 104, duration: 1.1, ease: EASE_IN_OUT }, 0)
+          .to("[data-cover=left]", { rotationY: -104, duration: 1.7, ease: EASE_IN_OUT })
+          .to("[data-cover=right]", { rotationY: 104, duration: 1.7, ease: EASE_IN_OUT }, 0)
           .set("[data-cover]", { display: "none" });
         ScrollTrigger.create({
           trigger: sheet,
-          start: "top 60%",
+          start: "top 76%",
           once: true,
           onEnter: () => tl.play(),
         });
@@ -139,14 +146,15 @@ function MenuSheet({
         .fromTo(
           next,
           { clipPath: "inset(0% 100% 0% 0%)" },
-          { clipPath: "inset(0% 0% 0% 0%)", duration: 0.65, ease: EASE_IN_OUT },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: EASE_IN_OUT },
           0,
         )
-        .to(last, { scale: 1.05, duration: 0.65, ease: EASE_IN_OUT }, 0)
+        .from(`${next} img`, { scale: 1.3, duration: 1.4, ease: EASE_OUT, clearProps: "transform" }, 0)
+        .to(last, { scale: 1.12, xPercent: 8, duration: 1, ease: EASE_IN_OUT }, 0)
         .set("[data-photo]", { clearProps: "all" })
-        .from(`${panel} [data-title]`, { yPercent: 105, duration: 0.55, ease: EASE_OUT }, 0.1)
-        .from(`${panel} [data-name]`, { y: 16, autoAlpha: 0, stagger: 0.04, duration: 0.45, ease: EASE_OUT, clearProps: "all" }, 0.18)
-        .from(`${panel} [data-price]`, { x: 14, autoAlpha: 0, stagger: 0.03, duration: 0.45, ease: EASE_OUT, clearProps: "all" }, 0.28);
+        .from(`${panel} [data-title]`, { yPercent: 105, duration: 0.9, ease: EASE_OUT }, 0.1)
+        .from(`${panel} [data-name]`, { y: 16, autoAlpha: 0, stagger: 0.06, duration: 0.8, ease: EASE_OUT, clearProps: "all" }, 0.18)
+        .from(`${panel} [data-price]`, { x: 14, autoAlpha: 0, stagger: 0.04, duration: 0.8, ease: EASE_OUT, clearProps: "all" }, 0.28);
     },
     { scope: root, dependencies: [active] },
   );
@@ -188,15 +196,15 @@ function MenuSheet({
                 onKeyDown={(event) => onKeyDown(event, i)}
                 className={`subhead relative rounded-t-2xl px-4 pb-4 text-[1.1875rem] xl:text-[1.375rem] leading-tight whitespace-nowrap transition-[color,background-color,padding] duration-300 ease-out focus-visible:z-10 xl:px-7.5 ${
                   selected
-                    ? "pt-5 text-charcoal"
-                    : "bg-orange-deep pt-4 text-white hover:bg-charcoal hover:pt-5"
+                    ? "pt-5 text-white"
+                    : "bg-line pt-4 text-charcoal hover:bg-orange-soft hover:pt-5"
                 }`}
               >
                 {selected && (
                   <motion.span
                     layoutId="menu-tab"
-                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-0 -bottom-px rounded-t-2xl bg-cream"
+                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0 -bottom-px rounded-t-2xl bg-orange-deep"
                   />
                 )}
                 <span className="relative">{name}</span>
@@ -207,7 +215,7 @@ function MenuSheet({
 
         <div
           data-sheet
-          className="relative grid min-h-140 grid-cols-[43.4%_1fr] overflow-hidden rounded-2xl bg-cream text-charcoal perspective-[1800px]"
+          className="relative grid min-h-140 grid-cols-[43.4%_1fr] overflow-hidden rounded-3xl bg-white text-charcoal shadow-paper perspective-[1800px]"
         >
           <div className="relative overflow-hidden bg-charcoal">
             {menu.map(({ id, image }) => (
@@ -260,10 +268,10 @@ function Cover({ side, children }: { side: "left" | "right"; children: ReactNode
     <div
       data-cover={side}
       aria-hidden
-      className={`pointer-events-none absolute inset-y-0 z-10 hidden w-1/2 items-center border-line bg-cream font-display text-[9rem] leading-none font-black tracking-tight italic backface-hidden ${
+      className={`pointer-events-none absolute inset-y-0 z-10 hidden w-1/2 items-center border-orange-deep bg-orange font-display text-[9rem] leading-none font-black tracking-tight italic backface-hidden ${
         side === "left"
-          ? "left-0 origin-left justify-end border-r pr-6 text-orange"
-          : "right-0 origin-right justify-start border-l pl-6"
+          ? "left-0 origin-left justify-end border-r pr-6 text-charcoal"
+          : "right-0 origin-right justify-start border-l pl-6 text-white"
       }`}
     >
       {children}
@@ -295,7 +303,7 @@ function MenuFolds({ active }: { active: MenuCategoryId }) {
           name="ktl-menu"
           data-fold={category.id}
           open={i === 0}
-          className="menu-fold group overflow-hidden rounded-2xl bg-orange-deep transition-colors duration-300 open:bg-cream open:text-charcoal"
+          className="menu-fold group overflow-hidden rounded-2xl bg-line transition-colors duration-500 open:bg-white open:shadow-paper"
         >
           <summary className="subhead flex min-h-16 list-none items-center justify-between px-5 text-[1.375rem] -outline-offset-4 active:opacity-80">
             {category.name}

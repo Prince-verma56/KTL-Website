@@ -21,6 +21,11 @@
   --text-section: clamp(2.375rem, 1.93rem + 2.8vw, 4rem);
   --text-section--line-height: 1;
 
+  --color-orange-soft: #fbb673;
+  --color-panel: #f3ebe1;
+  --color-tape: #f6a64f;
+
+  --shadow-paper: 0 12px 32px rgb(23 21 19 / 0.08);
   --shadow-nav: 0 8px 28px rgb(23 21 19 / 0.08);
 
   --breakpoint-xs: 23.75rem;
@@ -28,6 +33,8 @@
 
 @layer base {
   html {
+    /* Everything scales up together on screens wider than the 1440 design. */
+    font-size: max(100%, min(1.1112vw, 150%));
     scroll-padding-top: 5rem;
     -webkit-text-size-adjust: 100%;
   }
@@ -65,12 +72,54 @@
   }
 }
 
+@utility wrap {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.5rem, 5.55vw, 5rem);
+}
+
+/* Rounded panels run a little wider than the text column. */
+@utility panel-wrap {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(0.75rem, 3.3vw, 3rem);
+}
+
 @layer components {
-  .wrap {
-    width: 100%;
-    max-width: 90rem;
-    margin-inline: auto;
-    padding-inline: clamp(1.5rem, 5.55vw, 5rem);
+  /* The table the steamer stands on. */
+  .hero-table {
+    background: linear-gradient(to bottom, var(--color-cream) 66%, #efe4d7 84%, #e6d8c8);
+  }
+
+  /* Reveal shapes. SectionReveal moves --open from 0 to 1, --ink from 100% to 0%. */
+  .bloom {
+    clip-path: inset(
+      calc((1 - var(--open, 1)) * 34%) calc((1 - var(--open, 1)) * 38%) round
+        2.75rem
+    );
+  }
+
+  .shutter {
+    --slant: 5rem;
+    --edge: calc((100% - var(--slant)) * var(--open, 1));
+    clip-path: polygon(
+      var(--slant) 0,
+      calc(var(--slant) + var(--edge)) 0,
+      var(--edge) 100%,
+      0 100%
+    );
+  }
+
+  .iris {
+    clip-path: circle(calc(var(--open, 1) * 80%));
+  }
+
+  .ink {
+    mask-image: linear-gradient(to right, #000 40%, transparent 60%);
+    mask-size: 260% 100%;
+    mask-position: var(--ink, 0%) 0;
   }
 
   .display {
@@ -103,7 +152,7 @@
     background: linear-gradient(var(--color-orange), var(--color-orange)) no-repeat
       0 100% / 0 2px;
     padding-bottom: 2px;
-    transition: background-size 250ms ease-out;
+    transition: background-size 350ms ease-out;
   }
 
   :is(a, button):is(:hover, :focus-visible) .link-underline,
@@ -131,32 +180,35 @@
     display: none;
   }
 
-  /* The slant, cut at the angle of the italic headlines. */
-  .hero-field {
-    clip-path: polygon(0 19%, 100% 0, 100% 100%, 0 100%);
+  /*
+   * Sauce runs out of the best seller panel and becomes this section, so its top
+   * is tucked behind that panel. Without scripts or motion it is a plain panel.
+   */
+  .pour {
+    margin-top: 2rem;
   }
 
-  @media (min-width: 40rem) {
-    .hero-field {
-      clip-path: polygon(0 13%, 100% 0, 100% 100%, 0 100%);
+  .pour-story {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-intro] .pour {
+      --tuck: 2.5rem;
+      height: 300svh;
+      margin-top: calc(-1.5rem - var(--tuck));
+
+      @media (min-width: 64rem) {
+        margin-top: calc(-2rem - var(--tuck));
+      }
     }
-  }
 
-  .story-photo {
-    clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%);
-  }
-
-  .seller-panel {
-    clip-path: polygon(26.3% 0, 100% 0, 73.7% 100%, 0 100%);
-  }
-
-  @media (min-width: 64rem) {
-    .hero-field {
-      clip-path: polygon(20.4% 0, 100% 0, 100% 100%, 0 100%);
+    html[data-intro] .pour-view {
+      clip-path: inset(0 0 100%);
     }
 
-    .story-photo {
-      clip-path: polygon(0 0, 100% 0, 85.8% 100%, 0 100%);
+    html[data-intro] .pour-story {
+      display: grid;
     }
   }
 
@@ -188,21 +240,20 @@
   inset: 0;
   z-index: 100;
   overflow: clip;
-  animation: preloader-failsafe 0.4s 6s forwards;
+  animation: preloader-failsafe 0.4s 8s forwards;
 }
 
-html:not([data-intro="play"]) .preloader {
+html:not([data-intro="play"], [data-intro="reveal"]) .preloader {
   display: none;
 }
 
-html[data-intro="play"] .preloader :is([data-momo], [data-left], [data-right]) {
+html[data-intro] .preloader [data-rider] {
   visibility: hidden;
 }
 
 html[data-intro="play"] {
   overflow: hidden;
-  scrollbar-gutter: stable;
-  animation: scroll-failsafe 0s 6s forwards;
+  animation: scroll-failsafe 0s 8s forwards;
 }
 
 @keyframes preloader-failsafe {
@@ -216,6 +267,16 @@ html[data-intro="play"] {
   to {
     overflow: visible;
   }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-0.9rem) rotate(7deg);
+  }
+}
+
+.bob {
+  animation: bob 2.4s ease-in-out infinite;
 }
 
 /* Steam rises a few times after load, then rests. */

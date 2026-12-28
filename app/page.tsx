@@ -8,6 +8,7 @@ import { MenuCategories } from "@/components/sections/menu-categories";
 import { MenuExperience } from "@/components/sections/menu-experience";
 import { Newsletter } from "@/components/sections/newsletter";
 import { OurStory } from "@/components/sections/our-story";
+import { Testimonials } from "@/components/sections/testimonials";
 import { Preloader } from "@/components/sections/preloader";
 
 export default function Home() {
@@ -27,6 +28,7 @@ export default function Home() {
         <MenuExperience />
         <OurStory />
         <BestSellers />
+        <Testimonials />
         <Location />
         <FoodGallery />
         <Newsletter />
