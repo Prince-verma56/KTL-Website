@@ -1,26 +1,313 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-kanit), var(--font-figtree), sans-serif;
+  --font-script: var(--font-kaushan), cursive;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@theme {
+  --color-orange: #f45a0a;
+  --color-orange-deep: #e94b00;
+  --color-charcoal: #171513;
+  --color-charcoal-raised: #24201d;
+  --color-cream: #faf6f0;
+  --color-white: #ffffff;
+  --color-muted: #726a63;
+  --color-on-dark-muted: #b9afa6;
+  --color-line: #e9ded2;
+  --color-line-dark: #3b3530;
+
+  --text-section: clamp(2.375rem, 1.93rem + 2.8vw, 4rem);
+  --text-section--line-height: 1;
+
+  --shadow-nav: 0 8px 28px rgb(23 21 19 / 0.08);
+
+  --breakpoint-xs: 23.75rem;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background: var(--color-cream);
+    color: var(--color-charcoal);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    overflow-x: clip;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  /* Two-tone ring stays visible on cream, orange and charcoal. */
+  :focus-visible {
+    outline: 3px solid var(--color-charcoal);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--color-white);
+  }
+
+  ::selection {
+    background: var(--color-orange);
+    color: var(--color-white);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 90rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.5rem, 5.55vw, 5rem);
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    /* Kanit's kerning table opens a gap between "t" and "h" at these weights. */
+    font-kerning: none;
+    text-wrap: balance;
+  }
+
+  .subhead {
+    font-family: var(--font-display);
+    font-style: italic;
+    letter-spacing: -0.01em;
+    font-kerning: none;
+    font-weight: 600;
+  }
+
+  /* Room for italic overhang and descenders inside the reveal mask. */
+  .line-mask {
+    display: block;
+    overflow: clip;
+    padding: 0.08em 0.12em 0.16em;
+    margin: -0.08em -0.12em -0.16em;
+  }
+
+  .link-underline {
+    background: linear-gradient(var(--color-orange), var(--color-orange)) no-repeat
+      0 100% / 0 2px;
+    padding-bottom: 2px;
+    transition: background-size 250ms ease-out;
+  }
+
+  :is(a, button):is(:hover, :focus-visible) .link-underline,
+  .link-underline:is(:hover, :focus-visible) {
+    background-size: 100% 2px;
+  }
+
+  .photo-shade {
+    background: linear-gradient(
+      to top,
+      rgb(23 21 19 / 0.85),
+      rgb(23 21 19 / 0.2) 38%,
+      transparent 60%
+    );
+  }
+
+  .scroll-row {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    scroll-padding-inline: clamp(1.5rem, 5.55vw, 5rem);
+  }
+
+  .scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The slant, cut at the angle of the italic headlines. */
+  .hero-field {
+    clip-path: polygon(0 19%, 100% 0, 100% 100%, 0 100%);
+  }
+
+  @media (min-width: 40rem) {
+    .hero-field {
+      clip-path: polygon(0 13%, 100% 0, 100% 100%, 0 100%);
+    }
+  }
+
+  .story-photo {
+    clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%);
+  }
+
+  .seller-panel {
+    clip-path: polygon(26.3% 0, 100% 0, 73.7% 100%, 0 100%);
+  }
+
+  @media (min-width: 64rem) {
+    .hero-field {
+      clip-path: polygon(20.4% 0, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .story-photo {
+      clip-path: polygon(0 0, 100% 0, 85.8% 100%, 0 100%);
+    }
+  }
+
+  /* Accordion on touch layouts. Animates where the browser supports it. */
+  .menu-fold::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 350ms cubic-bezier(0.22, 1, 0.36, 1),
+      content-visibility 350ms allow-discrete;
+  }
+
+  .menu-fold[open]::details-content {
+    block-size: auto;
+  }
+
+  .menu-fold {
+    interpolate-size: allow-keywords;
+  }
+
+  .menu-fold summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+/* Preloader. The last-resort animation removes it even if scripts fail. */
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: clip;
+  animation: preloader-failsafe 0.4s 6s forwards;
+}
+
+html:not([data-intro="play"]) .preloader {
+  display: none;
+}
+
+html[data-intro="play"] .preloader :is([data-momo], [data-left], [data-right]) {
+  visibility: hidden;
+}
+
+html[data-intro="play"] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  animation: scroll-failsafe 0s 6s forwards;
+}
+
+@keyframes preloader-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes scroll-failsafe {
+  to {
+    overflow: visible;
+  }
+}
+
+/* Steam rises a few times after load, then rests. */
+.steam {
+  opacity: 0;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.55), transparent);
+}
+
+@keyframes steam-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 30%, 0) scale(0.7, 0.8);
+  }
+  35% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(12%, -70%, 0) scale(1.25, 1.5);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .steam {
+    animation: steam-rise 5s ease-out 4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::details-content {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Native dialogs: the mobile menu drops in, the lightbox fades. */
+.menu-dialog {
+  transform: translateY(-100%);
+  transition:
+    transform 450ms cubic-bezier(0.76, 0, 0.24, 1),
+    overlay 450ms allow-discrete,
+    display 450ms allow-discrete;
+}
+
+.menu-dialog[open] {
+  transform: none;
+}
+
+.menu-dialog-item {
+  opacity: 0;
+  transform: translateY(1.5rem);
+  transition:
+    opacity 400ms ease-out,
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-dialog[open] .menu-dialog-item {
+  opacity: 1;
+  transform: none;
+}
+
+.lightbox {
+  opacity: 0;
+  transition:
+    opacity 280ms ease-out,
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
+}
+
+.lightbox[open] {
+  opacity: 1;
+}
+
+@starting-style {
+  .menu-dialog[open] {
+    transform: translateY(-100%);
+  }
+
+  .menu-dialog[open] .menu-dialog-item {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+
+  .lightbox[open] {
+    opacity: 0;
+  }
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
 }
