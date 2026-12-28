@@ -1,72 +1,27 @@
 "use client";
 
-import { ArrowRight, Minus, Plus } from "lucide-react";
-import { motion, MotionConfig } from "motion/react";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { Fragment, useRef, type CSSProperties } from "react";
 import { SectionReveal } from "@/components/animations/section-reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
-import {
-  formatPrice,
-  menu,
-  type MenuCategory,
-  type MenuCategoryId,
-} from "@/data/menu";
-import {
-  EASE_IN_OUT,
-  EASE_OUT,
-  gsap,
-  MOTION_OK,
-  ScrollTrigger,
-  useGSAP,
-} from "@/lib/gsap";
+import { formatPrice, menu, type MenuCategory } from "@/data/menu";
+import { EASE_OUT, gsap, MOTION_OK, SCRUB, useGSAP } from "@/lib/gsap";
 
-const HASH = "#menu-";
-
-function categoryFromHash(hash: string) {
-  return menu.find(({ id }) => hash === HASH + id)?.id;
-}
+const strips = [
+  "bg-orange-deep text-white",
+  "bg-charcoal text-white",
+  "bg-orange-soft text-charcoal",
+  "bg-orange text-charcoal",
+];
 
 export function MenuExperience() {
-  const [active, setActive] = useState<MenuCategoryId>("momos");
-
-  // Any link to #menu-snacks, anywhere on the page, opens that category.
-  useEffect(() => {
-    const open = (hash: string) => {
-      const id = categoryFromHash(hash);
-      if (id) setActive(id);
-    };
-    const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element).closest?.<HTMLAnchorElement>(
-        `a[href^="${HASH}"]`,
-      );
-      if (link) open(link.hash);
-    };
-    const onHash = () => open(window.location.hash);
-    onHash();
-    document.addEventListener("click", onClick);
-    window.addEventListener("hashchange", onHash);
-    return () => {
-      document.removeEventListener("click", onClick);
-      window.removeEventListener("hashchange", onHash);
-    };
-  }, []);
-
   return (
     <SectionReveal
       id="menu"
       label="Menu and prices"
-      className="relative py-14 lg:py-16"
+      className="relative pt-14 pb-6 lg:pt-16"
     >
-      {menu.map(({ id }) => (
-        <span key={id} id={`menu-${id}`} aria-hidden className="absolute top-0" />
-      ))}
       <div className="wrap">
         <div className="gap-x-12 lg:grid lg:grid-cols-[43.4%_1fr] lg:items-end">
           <SectionHeading
@@ -78,47 +33,74 @@ export function MenuExperience() {
             ]}
           />
           <p data-up className="mt-4 text-[1.1875rem] leading-snug font-bold lg:pb-2">
-            <span className="lg:hidden">Tap a category to see dishes and prices.</span>
-            <span className="max-lg:hidden">Pick a tab. Every dish and price is right here.</span>
+            Just scroll. Each category lands on the last one, and you can tap any
+            title to go back to it.
           </p>
         </div>
-        <MenuSheet active={active} onSelect={setActive} />
-        <MenuFolds active={active} />
+        <MenuStack />
       </div>
     </SectionReveal>
   );
 }
 
-/* Desktop: an open menu with index tabs, photo on the left, prices on the right. */
-function MenuSheet({
-  active,
-  onSelect,
-}: {
-  active: MenuCategoryId;
-  onSelect: (id: MenuCategoryId) => void;
-}) {
+/**
+ * One card per category. Each sticks below the navbar and the next one slides
+ * over it, leaving the title strips visible. The sticking is plain CSS (see
+ * .menu-card in globals.css); GSAP only adds the tilt, depth and photo zoom.
+ */
+function MenuStack() {
   const root = useRef<HTMLDivElement>(null);
-  const shown = useRef(active);
 
-  // The gatefold cover opens once, when the menu scrolls into view.
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
-      mm.add(`${MOTION_OK} and (min-width: 64rem)`, () => {
-        const sheet = root.current?.querySelector("[data-sheet]");
-        if (!sheet || sheet.getBoundingClientRect().top < window.innerHeight * 0.76)
-          return;
-        gsap.set("[data-cover]", { display: "flex" });
-        const tl = gsap
-          .timeline({ paused: true })
-          .to("[data-cover=left]", { rotationY: -104, duration: 1.7, ease: EASE_IN_OUT })
-          .to("[data-cover=right]", { rotationY: 104, duration: 1.7, ease: EASE_IN_OUT }, 0)
-          .set("[data-cover]", { display: "none" });
-        ScrollTrigger.create({
-          trigger: sheet,
-          start: "top 76%",
-          once: true,
-          onEnter: () => tl.play(),
+      mm.add(MOTION_OK, () => {
+        const all = gsap.utils.selector(root);
+        // The marks stay in the page flow, so they give steady scroll positions
+        // while the cards themselves are stuck.
+        const marks = all("[data-mark]");
+        const cards = all("[data-card]");
+        const last = cards.length - 1;
+        const landed = (i: number) => () =>
+          `top ${parseFloat(getComputedStyle(cards[i].parentElement!).top) || 80}px`;
+
+        cards.forEach((card, i) => {
+          const pick = gsap.utils.selector(card);
+          const arrive = {
+            trigger: marks[i],
+            start: "top bottom",
+            end: landed(i),
+            scrub: SCRUB,
+            invalidateOnRefresh: true,
+          };
+          gsap.from(pick("[data-photo]"), { scale: 1.35, ease: "none", scrollTrigger: arrive });
+          if (i > 0)
+            gsap.from(card, {
+              rotation: i % 2 ? 2.5 : -2.5,
+              ease: "power1.in",
+              scrollTrigger: { ...arrive },
+            });
+          // Covered cards step back, so the pile gets some depth.
+          if (i < last)
+            gsap.to(card, {
+              scale: 1 - (last - i) * 0.022,
+              ease: "none",
+              scrollTrigger: {
+                trigger: marks[i + 1],
+                start: "top bottom",
+                endTrigger: marks[last],
+                end: landed(last),
+                scrub: SCRUB,
+                invalidateOnRefresh: true,
+              },
+            });
+          gsap
+            .timeline({
+              defaults: { ease: EASE_OUT, duration: 0.9, clearProps: "all" },
+              scrollTrigger: { trigger: marks[i], start: "top 60%", once: true },
+            })
+            .from(pick("[data-name]"), { y: 18, autoAlpha: 0, stagger: 0.07 }, 0)
+            .from(pick("[data-price]"), { x: 16, autoAlpha: 0, stagger: 0.04 }, 0.12);
         });
       });
       return () => mm.revert();
@@ -126,204 +108,58 @@ function MenuSheet({
     { scope: root },
   );
 
-  // Category change: photo wipes in, rows follow, prices settle last.
-  useGSAP(
-    () => {
-      const previous = shown.current;
-      if (previous === active) return;
-      shown.current = active;
-      if (!window.matchMedia(MOTION_OK).matches) return;
-
-      const next = `[data-photo=${active}]`;
-      const last = `[data-photo=${previous}]`;
-      const panel = `[data-panel=${active}]`;
-      gsap.killTweensOf("[data-photo]");
-      gsap.set("[data-photo]", { clearProps: "all" });
-      gsap
-        .timeline()
-        .set(last, { visibility: "visible", zIndex: 1 })
-        .set(next, { zIndex: 2 })
-        .fromTo(
-          next,
-          { clipPath: "inset(0% 100% 0% 0%)" },
-          { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: EASE_IN_OUT },
-          0,
-        )
-        .from(`${next} img`, { scale: 1.3, duration: 1.4, ease: EASE_OUT, clearProps: "transform" }, 0)
-        .to(last, { scale: 1.12, xPercent: 8, duration: 1, ease: EASE_IN_OUT }, 0)
-        .set("[data-photo]", { clearProps: "all" })
-        .from(`${panel} [data-title]`, { yPercent: 105, duration: 0.9, ease: EASE_OUT }, 0.1)
-        .from(`${panel} [data-name]`, { y: 16, autoAlpha: 0, stagger: 0.06, duration: 0.8, ease: EASE_OUT, clearProps: "all" }, 0.18)
-        .from(`${panel} [data-price]`, { x: 14, autoAlpha: 0, stagger: 0.04, duration: 0.8, ease: EASE_OUT, clearProps: "all" }, 0.28);
-    },
-    { scope: root, dependencies: [active] },
-  );
-
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const moves: Record<string, number> = {
-      ArrowRight: index + 1,
-      ArrowLeft: index - 1,
-      Home: 0,
-      End: menu.length - 1,
-    };
-    if (!(event.key in moves)) return;
-    event.preventDefault();
-    const { id } = menu[(moves[event.key] + menu.length) % menu.length];
-    onSelect(id);
-    document.getElementById(`tab-${id}`)?.focus();
-  };
-
   return (
-    <MotionConfig reducedMotion="user">
-      <div ref={root} className="mt-10 hidden lg:block">
-        <div
-          role="tablist"
-          aria-label="Menu categories"
-          className="ml-[46.5%] flex items-end gap-1.5"
-        >
-          {menu.map(({ id, name }, i) => {
-            const selected = id === active;
-            return (
-              <button
-                key={id}
-                id={`tab-${id}`}
-                role="tab"
-                type="button"
-                aria-selected={selected}
-                aria-controls={`panel-${id}`}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => onSelect(id)}
-                onKeyDown={(event) => onKeyDown(event, i)}
-                className={`subhead relative rounded-t-2xl px-4 pb-4 text-[1.1875rem] xl:text-[1.375rem] leading-tight whitespace-nowrap transition-[color,background-color,padding] duration-300 ease-out focus-visible:z-10 xl:px-7.5 ${
-                  selected
-                    ? "pt-5 text-white"
-                    : "bg-line pt-4 text-charcoal hover:bg-orange-soft hover:pt-5"
-                }`}
-              >
-                {selected && (
-                  <motion.span
-                    layoutId="menu-tab"
-                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-0 -bottom-px rounded-t-2xl bg-orange-deep"
-                  />
-                )}
-                <span className="relative">{name}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div
-          data-sheet
-          className="relative grid min-h-140 grid-cols-[43.4%_1fr] overflow-hidden rounded-3xl bg-white text-charcoal shadow-paper perspective-[1800px]"
-        >
-          <div className="relative overflow-hidden bg-charcoal">
-            {menu.map(({ id, image }) => (
+    <div ref={root} className="menu-stack mt-8 lg:mt-10">
+      {menu.map((category, i) => {
+        const { id, name, image, items } = category;
+        const place = { "--i": i } as CSSProperties;
+        const from = Math.min(...items.flatMap(({ prices }) => prices));
+        return (
+          <Fragment key={id}>
+            <span id={`menu-${id}`} data-mark aria-hidden className="menu-mark" style={place} />
+            <article className="menu-card" style={place} aria-labelledby={`title-${id}`}>
               <div
-                key={id}
-                data-photo={id}
-                className={`absolute inset-0 ${id === active ? "" : "invisible"}`}
+                data-card
+                className="flex min-h-[inherit] origin-top flex-col overflow-clip rounded-3xl bg-white shadow-[0_-6px_30px_rgb(23_21_19/0.14)]"
               >
-                <Image
-                  src={image.src}
-                  alt={image.alt}
-                  fill
-                  sizes="(min-width: 1024px) 43vw, 1px"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-
-          <div className="relative py-12 pr-14 pl-[clamp(2.5rem,5vw,4.5rem)] before:absolute before:inset-y-0 before:left-0 before:w-11 before:bg-linear-to-r before:from-charcoal/18 before:to-transparent">
-            {menu.map((category) => (
-              <div
-                key={category.id}
-                id={`panel-${category.id}`}
-                role="tabpanel"
-                aria-labelledby={`tab-${category.id}`}
-                data-panel={category.id}
-                hidden={category.id !== active}
-              >
-                <h3 className="display overflow-clip pb-2 text-[4rem] leading-none">
-                  <span data-title className="block">
-                    {category.name}
-                  </span>
+                <h3 id={`title-${id}`} className={`menu-strip ${strips[i % strips.length]}`}>
+                  <a
+                    href={`#menu-${id}`}
+                    className="group/strip flex h-(--strip) items-center justify-between gap-4 px-5 -outline-offset-4 lg:px-9"
+                  >
+                    <span className="display text-[1.625rem] leading-none transition-transform duration-350 ease-out group-hover/strip:translate-x-2 lg:text-[2.25rem]">
+                      {name}
+                    </span>
+                    <span className="font-sans text-base font-semibold whitespace-nowrap lg:text-[1.1875rem]">
+                      from {formatPrice(from)}
+                    </span>
+                  </a>
                 </h3>
-                <PriceTable category={category} />
+                <div className="flex flex-1 flex-col lg:grid lg:grid-cols-2">
+                  <div
+                    className={`menu-photo relative flex-1 overflow-clip bg-charcoal ${i % 2 ? "lg:order-last" : ""}`}
+                  >
+                    <div data-photo className="absolute inset-0">
+                      <Image
+                        src={image.src}
+                        alt={image.alt}
+                        fill
+                        sizes="(min-width: 1024px) 46vw, 92vw"
+                        className="object-cover object-[50%_70%]"
+                      />
+                    </div>
+                  </div>
+                  <div className="px-5 pt-2 pb-4 lg:self-center lg:px-[clamp(2rem,4vw,4rem)] lg:py-5">
+                    <PriceTable category={category} />
+                  </div>
+                </div>
               </div>
-            ))}
-          </div>
-
-          <Cover side="left">KTL</Cover>
-          <Cover side="right">Bite’s</Cover>
-        </div>
-      </div>
-    </MotionConfig>
-  );
-}
-
-function Cover({ side, children }: { side: "left" | "right"; children: ReactNode }) {
-  return (
-    <div
-      data-cover={side}
-      aria-hidden
-      className={`pointer-events-none absolute inset-y-0 z-10 hidden w-1/2 items-center border-orange-deep bg-orange font-display text-[9rem] leading-none font-black tracking-tight italic backface-hidden ${
-        side === "left"
-          ? "left-0 origin-left justify-end border-r pr-6 text-charcoal"
-          : "right-0 origin-right justify-start border-l pl-6 text-white"
-      }`}
-    >
-      {children}
-    </div>
-  );
-}
-
-/* Phones and tablets: a native accordion, one category open at a time. */
-function MenuFolds({ active }: { active: MenuCategoryId }) {
-  const root = useRef<HTMLDivElement>(null);
-  const first = useRef(true);
-
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      if (active === "momos") return;
-    }
-    const fold = root.current?.querySelector<HTMLDetailsElement>(
-      `[data-fold=${active}]`,
-    );
-    if (fold) fold.open = true;
-  }, [active]);
-
-  return (
-    <div ref={root} className="mt-8 space-y-2.5 lg:hidden">
-      {menu.map((category, i) => (
-        <details
-          key={category.id}
-          name="ktl-menu"
-          data-fold={category.id}
-          open={i === 0}
-          className="menu-fold group overflow-hidden rounded-2xl bg-line transition-colors duration-500 open:bg-white open:shadow-paper"
-        >
-          <summary className="subhead flex min-h-16 list-none items-center justify-between px-5 text-[1.375rem] -outline-offset-4 active:opacity-80">
-            {category.name}
-            <Plus aria-hidden className="group-open:hidden" />
-            <Minus aria-hidden className="hidden group-open:block" />
-          </summary>
-          <div className="relative h-55 sm:h-95">
-            <Image
-              src={category.image.src}
-              alt={category.image.alt}
-              fill
-              sizes="(min-width: 1024px) 1px, 92vw"
-              className="object-cover object-[50%_70%]"
-            />
-          </div>
-          <div className="px-4 pt-3 pb-5 sm:px-6">
-            <PriceTable category={category} />
-          </div>
-        </details>
-      ))}
+            </article>
+          </Fragment>
+        );
+      })}
+      {/* Holds the finished pile for a moment before the page moves on. */}
+      <div aria-hidden className="menu-rest" />
     </div>
   );
 }
@@ -354,9 +190,9 @@ function PriceTable({ category }: { category: MenuCategory }) {
           {items.map((item) => (
             <tr
               key={item.name}
-              className="group/row relative border-b border-line text-[1.0625rem] xs:text-[1.1875rem] lg:text-[1.375rem]"
+              className="group/row relative border-b border-line text-[1.0625rem] xs:text-[1.1875rem] lg:text-[1.5rem]"
             >
-              <th scope="row" className="relative py-3.5 pr-2 leading-tight font-semibold lg:py-4">
+              <th scope="row" className="menu-cell relative pr-2 leading-tight font-semibold">
                 <span
                   aria-hidden
                   className="absolute inset-y-3 left-0 w-1 origin-bottom scale-y-0 bg-orange transition-transform duration-250 ease-out group-hover/row:scale-y-100"
@@ -377,7 +213,7 @@ function PriceTable({ category }: { category: MenuCategory }) {
                 return (
                   <td
                     key={i}
-                    className="w-16 py-3.5 text-right font-bold whitespace-nowrap tabular-nums sm:w-24 lg:w-27"
+                    className="menu-cell w-16 text-right font-bold whitespace-nowrap tabular-nums sm:w-24 lg:w-27"
                   >
                     {price !== undefined && (
                       <span data-price className="inline-block">
@@ -391,7 +227,7 @@ function PriceTable({ category }: { category: MenuCategory }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-4 text-[0.9375rem] font-medium text-muted lg:mt-5">{note}</p>
+      <p className="mt-3 text-[0.9375rem] font-medium text-muted">{note}</p>
     </>
   );
 }
